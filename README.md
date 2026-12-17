@@ -181,6 +181,24 @@ Currently, there are two default layouts, Preset and ZigZag. You can change the 
 
 The core work of the layouts is done by the Bank Tags plugin. This also includes integration with potion storage.
 
+### Quick Withdraw Tile
+
+Turn on **Quick Withdraw** in the layout settings and open a setup with bank filtering and
+layouts enabled. Click the green-bordered bank tile to withdraw the next available item you need.
+The tile uses the bank's normal withdrawal amount and shows equipment requirements before inventory
+requirements. After you pull your gear, the tile shows an **Equip** countdown so you can put it on
+before the inventory phase. The countdown ends early when all required gear is equipped.
+Change **Quick Withdraw Equip Cooldown** to set the delay in seconds
+(three by default, zero to skip). It uses your setup's fuzzy item matching and counts items you
+already hold.
+
+The tile advances on clicks with a known withdrawal amount. If a click does not go through, finish
+that item manually in the original layout. If **Withdraw-All** leaves you short, the tile stays on
+that item and shows the remaining quantity in red until the shortage is covered. Closing the bank
+or switching setups clears the predictions. The tile uses an empty slot near the lower right or adds a row if the current layout
+is full. It disappears when the available requirements have been covered, leaving the original
+setup layout visible.
+
 ### Classic Filtering
 
 You can disable layouts and go back to classic filtering by unchecking the "Use Layouts" option in the settings. This will globally disable layouts.

@@ -73,9 +73,11 @@ import net.runelite.api.MenuAction;
 import net.runelite.api.MenuEntry;
 import net.runelite.api.ScriptID;
 import net.runelite.api.events.GameStateChanged;
+import net.runelite.api.events.ClientTick;
 import net.runelite.api.events.GameTick;
 import net.runelite.api.events.ItemContainerChanged;
 import net.runelite.api.events.MenuEntryAdded;
+import net.runelite.api.events.MenuOptionClicked;
 import net.runelite.api.events.PostMenuSort;
 import net.runelite.api.events.ScriptPreFired;
 import net.runelite.api.events.VarbitChanged;
@@ -109,6 +111,7 @@ import net.runelite.client.plugins.banktags.tabs.LayoutManager;
 import net.runelite.client.ui.ClientToolbar;
 import net.runelite.client.ui.JagexColors;
 import net.runelite.client.ui.NavigationButton;
+import net.runelite.client.ui.overlay.OverlayManager;
 import net.runelite.client.ui.components.colorpicker.ColorPickerManager;
 import net.runelite.client.ui.components.colorpicker.RuneliteColorPicker;
 import net.runelite.client.util.ColorUtil;
@@ -236,6 +239,12 @@ public class InventorySetupsPlugin extends Plugin
 	@Inject
 	private BankTagsService bankTagsService;
 
+	@Inject
+	private OverlayManager overlayManager;
+
+	@Inject
+	private QuickWithdrawOverlay quickWithdrawOverlay;
+
 	private BankTagsPlugin bankTagsPlugin;
 
 	@Inject
@@ -355,6 +364,7 @@ public class InventorySetupsPlugin extends Plugin
 				.build();
 
 		clientToolbar.addNavigation(navButton);
+		overlayManager.add(quickWithdrawOverlay);
 
 		this.shouldTriggerInventoryHighlightOnGameTick = false;
 		this.chatBoxInputIsOpen = false;
@@ -403,6 +413,8 @@ public class InventorySetupsPlugin extends Plugin
 	@Override
 	public void shutDown()
 	{
+		overlayManager.remove(quickWithdrawOverlay);
+		clientThread.invoke(quickWithdrawOverlay::clear);
 		resetBankSearch();
 		clientToolbar.removeNavigation(navButton);
 	}
@@ -559,6 +571,10 @@ public class InventorySetupsPlugin extends Plugin
 			{
 				clientThread.invokeLater(this::handleRegistrationOfHotkeys);
 			}
+			else if (event.getKey().equals("quickWithdraw"))
+			{
+				clientThread.invokeLater(() -> quickWithdrawOverlay.refresh(panel.getCurrentSelectedSetup(), bankTagsPlugin));
+			}
 			else if (event.getKey().equals(CONFIG_KEY_USE_LAYOUTS))
 			{
 				doBankSearch();
@@ -569,11 +585,25 @@ public class InventorySetupsPlugin extends Plugin
 	@Subscribe
 	public void onGameTick(GameTick gameTick)
 	{
+		quickWithdrawOverlay.tick(panel.getCurrentSelectedSetup(), bankTagsPlugin);
 		if (shouldTriggerInventoryHighlightOnGameTick)
 		{
 			shouldTriggerInventoryHighlightOnGameTick = false;
 			clientThread.invokeLater(panel::doHighlighting);
 		}
+	}
+
+	@Subscribe
+	public void onClientTick(ClientTick event)
+	{
+		quickWithdrawOverlay.finishCooldown(panel.getCurrentSelectedSetup(), bankTagsPlugin);
+	}
+
+	@Subscribe(priority = 100)
+	public void onMenuOptionClicked(MenuOptionClicked event)
+	{
+		quickWithdrawOverlay.onMenuOptionClicked(event);
+		quickWithdrawOverlay.onWithdraw(event);
 	}
 
 	@Subscribe(priority = -1)
@@ -990,6 +1020,7 @@ public class InventorySetupsPlugin extends Plugin
 	{
 		if (event.getGroupId() == InterfaceID.BANKMAIN)
 		{
+			clientThread.invokeLater(quickWithdrawOverlay::clear);
 			clientThread.invokeLater(this::handleRegistrationOfHotkeys);
 
 			if (isInventorySetupTagOpen() && config.manualBankFilter())
@@ -2096,6 +2127,12 @@ public class InventorySetupsPlugin extends Plugin
 
 		// check to see that the container is the equipment or inventory
 		ItemContainer container = event.getItemContainer();
+
+		if (config.quickWithdraw() && (container == client.getItemContainer(InventoryID.INV)
+			|| container == client.getItemContainer(InventoryID.WORN) || container == client.getItemContainer(InventoryID.BANK)))
+		{
+			clientThread.invokeLater(() -> quickWithdrawOverlay.refresh(panel.getCurrentSelectedSetup(), bankTagsPlugin));
+		}
 
 		if (container == client.getItemContainer(InventoryID.INV) || container == client.getItemContainer(InventoryID.WORN))
 		{

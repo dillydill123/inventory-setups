@@ -46,6 +46,7 @@ import net.runelite.client.config.ConfigGroup;
 import net.runelite.client.config.ConfigItem;
 import net.runelite.client.config.ConfigSection;
 import net.runelite.client.config.Keybind;
+import net.runelite.client.config.Range;
 
 @ConfigGroup(InventorySetupsPlugin.CONFIG_GROUP)
 public interface InventorySetupsConfig extends Config
@@ -325,6 +326,30 @@ public interface InventorySetupsConfig extends Config
 	default boolean useLayouts()
 	{
 		return true;
+	}
+
+	@ConfigItem(
+			keyName = "quickWithdraw",
+			name = "Quick Withdraw",
+			description = "Adds one green-bordered tile to your setup's bank layout. Click the same tile to withdraw gear, "
+					+ "then inventory items. Requires bank layouts.",
+			section = layoutSection
+	)
+	default boolean quickWithdraw()
+	{
+		return false;
+	}
+
+	@Range(min = 0)
+	@ConfigItem(
+			keyName = "quickWithdrawEquipCooldown",
+			name = "Quick Withdraw Equip Cooldown",
+			description = "Seconds to equip your gear before Quick Withdraw shows inventory items. Set to 0 to skip.",
+			section = layoutSection
+	)
+	default int quickWithdrawEquipCooldown()
+	{
+		return 3;
 	}
 
 	@ConfigItem(
