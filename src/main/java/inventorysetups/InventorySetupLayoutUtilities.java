@@ -330,6 +330,35 @@ public class InventorySetupLayoutUtilities
 		return true;
 	}
 
+	// Puts the new item in the old item's layout position, so recalculateLayout doesn't move it
+	public void replaceInLayout(final InventorySetup setup, final int oldId, final int newId)
+	{
+		final Layout layout = layoutManager.loadLayout(InventorySetupLayoutUtilities.getTagNameForLayout(setup.getName()));
+		if (layout == null)
+		{
+			return;
+		}
+
+		final int from = itemManager.canonicalize(oldId);
+		final int to = itemManager.canonicalize(newId);
+		final boolean stillUsed = InventorySetup.getSetupItems(setup).stream()
+				.anyMatch(item -> itemManager.canonicalize(item.getId()) == from);
+		if (stillUsed || layout.count(to) > 0)
+		{
+			return;
+		}
+
+		for (int i = 0; i < layout.size(); i++)
+		{
+			final int id = layout.getItemAtPos(i);
+			if (id != -1 && itemManager.canonicalize(id) == from)
+			{
+				layout.setItemAtPos(to, i);
+			}
+		}
+		layoutManager.saveLayout(layout);
+	}
+
 	public void recalculateLayout(final InventorySetup setup)
 	{
 		// Recalculate all the items that should be in the layout
