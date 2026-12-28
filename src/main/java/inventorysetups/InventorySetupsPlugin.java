@@ -1569,6 +1569,7 @@ public class InventorySetupsPlugin extends Plugin
 			boolean eqpUpdated = updateAllInstancesInContainerSetupWithNewItem(inventorySetup, inventorySetup.getEquipment(), oldItem, newItem, InventorySetupsSlotID.EQUIPMENT);
 			if (invUpdated || eqpUpdated)
 			{
+				layoutUtilities.replaceInLayout(inventorySetup, oldItem.getId(), newItem.getId());
 				layoutUtilities.recalculateLayout(inventorySetup);
 			}
 		}
